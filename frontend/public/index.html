@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>BolKhata - Voice Udhaar Ledger</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="container topbar-inner">
+      <div class="brand">
+        <svg class="icon-md" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/>
+          <path d="M19 10v2a7 7 0 0 1-14 0v-2"/>
+          <line x1="12" y1="19" x2="12" y2="22"/>
+        </svg>
+        <div>
+          <h1>BolKhata</h1>
+          <span class="subtitle">Gupta Kirana Store &middot; <strong id="reporting-date"></strong></span>
+        </div>
+      </div>
+
+      <div class="topbar-controls">
+        <span id="engine-badge" class="status-pill">Zero-Key Engine</span>
+        <select id="lang-select" aria-label="Voice Language">
+          <option value="hi-IN">Hinglish (hi-IN)</option>
+          <option value="en-IN">English (en-IN)</option>
+          <option value="kn-IN">Kannada (kn-IN)</option>
+          <option value="ta-IN">Tamil (ta-IN)</option>
+        </select>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- KPI Strip -->
+    <section class="kpi-grid" aria-label="Ledger Summary">
+      <div class="card kpi-card">
+        <span class="kpi-label">Pending Udhaar</span>
+        <div class="kpi-value text-danger" id="kpi-pending">₹0</div>
+        <span class="kpi-meta" id="kpi-pending-meta">0 active accounts</span>
+      </div>
+
+      <div class="card kpi-card">
+        <span class="kpi-label">Collected Today</span>
+        <div class="kpi-value text-success" id="kpi-collected">₹0</div>
+        <span class="kpi-meta" id="kpi-collected-meta">vs ₹0 yesterday</span>
+      </div>
+
+      <div class="card kpi-card">
+        <span class="kpi-label">Credit Issued Today</span>
+        <div class="kpi-value" id="kpi-credit-today">₹0</div>
+        <span class="kpi-meta">Today's udhaar</span>
+      </div>
+    </section>
+
+    <!-- Voice Console -->
+    <section class="card voice-console">
+      <div class="voice-header">
+        <h2>Voice Ledger <span class="muted">&middot; Press <kbd>Space</kbd></span></h2>
+        <button id="mic-btn" class="btn-mic" type="button">
+          <svg class="icon-md" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/>
+            <path d="M19 10v2a7 7 0 0 1-14 0v-2"/>
+            <line x1="12" y1="19" x2="12" y2="22"/>
+          </svg>
+          <span id="mic-btn-label">Speak</span>
+        </button>
+      </div>
+
+      <div class="transcript-box">
+        <div class="transcript-row">
+          <span class="field-tag">Heard</span>
+          <span id="transcript-text" class="transcript-value">—</span>
+        </div>
+        <div class="transcript-row">
+          <span class="field-tag">Reply</span>
+          <span id="assistant-reply" class="assistant-value">Ready</span>
+        </div>
+      </div>
+
+      <div id="confirm-banner" class="confirm-banner hidden" role="alert">
+        <div class="confirm-details">
+          <strong id="confirm-summary">Confirm Entry</strong>
+          <span class="muted">Say "Haan" or tap Confirm</span>
+        </div>
+        <div class="confirm-actions">
+          <button id="btn-confirm-yes" class="btn-solid-success" type="button">
+            <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <polyline points="20 6 9 17 4 12"/>
+            </svg>
+            Confirm
+          </button>
+          <button id="btn-confirm-no" class="btn-outline" type="button">
+            <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <line x1="18" y1="6" x2="6" y2="18"/>
+              <line x1="6" y1="6" x2="18" y2="18"/>
+            </svg>
+            Cancel
+          </button>
+        </div>
+      </div>
+
+      <form id="manual-form" class="manual-bar">
+        <input
+          id="manual-input"
+          type="text"
+          placeholder="Type command (e.g. Ramesh ne 250 ka saman liya)..."
+          autocomplete="off"
+        />
+        <button type="submit" class="btn-primary">Run</button>
+      </form>
+
+      <div class="chip-row">
+        <span class="chip-label">Try:</span>
+        <button type="button" class="chip" data-cmd="Ramesh ne do sau pachas ka saman liya">+₹250 Ramesh</button>
+        <button type="button" class="chip" data-cmd="Ramesh ne sau rupaye diye">-₹100 Ramesh</button>
+        <button type="button" class="chip" data-cmd="Suresh ka kitna baaki hai?">Check Suresh</button>
+      </div>
+    </section>
+
+    <!-- Ledger Tables -->
+    <section class="ledger-grid">
+      <div class="card">
+        <div class="card-header">
+          <h2>Customer Balances</h2>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Customer</th>
+                <th>Updated</th>
+                <th class="num">Due</th>
+                <th class="right">Action</th>
+              </tr>
+            </thead>
+            <tbody id="customer-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <h2>Recent Entries</h2>
+        </div>
+        <ul id="tx-list" class="tx-list"></ul>
+      </div>
+    </section>
+  </main>
+
+  <!-- Reminder Modal -->
+  <div id="reminder-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3 id="modal-title">WhatsApp Reminder</h3>
+        <button id="modal-close" class="btn-icon" type="button" aria-label="Close">
+          <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <line x1="18" y1="6" x2="6" y2="18"/>
+            <line x1="6" y1="6" x2="18" y2="18"/>
+          </svg>
+        </button>
+      </div>
+      <textarea id="modal-message" rows="3" readonly></textarea>
+      <div class="modal-footer">
+        <button id="btn-copy-msg" class="btn-outline" type="button">Copy</button>
+        <a id="btn-open-wa" class="btn-primary" href="#" target="_blank" rel="noopener">WhatsApp</a>
+      </div>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>

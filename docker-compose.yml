@@ -1,0 +1,23 @@
+services:
+  backend:
+    build: ./backend
+    container_name: bolkhata-backend
+    ports:
+      - "8000:8000"
+    volumes:
+      - bolkhata_data:/app/data
+    environment:
+      - DB_PATH=/app/data/bolkhata.db
+      - GEMINI_API_KEY=${GEMINI_API_KEY:-}
+      - OPENAI_API_KEY=${OPENAI_API_KEY:-}
+
+  frontend:
+    build: ./frontend
+    container_name: bolkhata-frontend
+    ports:
+      - "3000:80"
+    depends_on:
+      - backend
+
+volumes:
+  bolkhata_data:
