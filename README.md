@@ -10,10 +10,14 @@ BolKhata is a hands-free, voice-first credit (*udhaar*) and payment (*jama*) led
 
 ## Prerequisites (Local Setup)
 
-- **Docker Desktop** (or Docker Engine + Docker Compose) installed and running locally.
+- **Docker Desktop** (or Docker Engine + Docker Compose) installed on your machine.
+- **Keep Docker Running:** When running the project locally, **Docker Desktop must remain open and running in the background** for the entire duration you use the app. Closing Docker Desktop stops the containers and makes `http://localhost:3000` unreachable.
 - **Zero API Keys Required:** BolKhata boots and operates completely out of the box without any secret keys (`OPENAI_API_KEY` or `GEMINI_API_KEY` are optional).
 
 ## Quick Start (One-Command Docker Setup)
+
+1. Open **Docker Desktop** and wait until the engine status shows **Engine running**.
+2. Clone the repository and start the containers:
 
 ```bash
 git clone [https://github.com/safwan447/bolkhata.git](https://github.com/safwan447/bolkhata.git)
@@ -21,9 +25,9 @@ cd bolkhata
 docker compose up --build
 ```
 
-Open **http://localhost:3000** in Chrome or Edge for live microphone speech recognition and voice playback, or use the built-in command bar and sample utterance chips on any browser.
+3. Keep Docker Desktop open in the background and open **http://localhost:3000** in Chrome or Edge for live microphone speech recognition and voice playback (or use the built-in command bar and sample utterance chips on any browser).
 
-To stop the containers when done (your SQLite ledger data remains safely saved in the `bolkhata_data` Docker volume):
+4. When you are finished using the app, stop the containers cleanly before closing Docker Desktop (your SQLite ledger data remains safely saved in the `bolkhata_data` Docker volume):
 
 ```bash
 docker compose down
