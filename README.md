@@ -1,8 +1,14 @@
 # BolKhata - Voice-First Udhaar Ledger for Indian Merchants
 
-BolKhata is a hands-free, voice-first credit (*udhaar*) and payment (*jama*) ledger built for small Indian retail shops (kirana stores, tea stalls, vegetable carts, pharmacies). Shopkeepers speak naturally in Hinglish or Indian English to log credit sales, record repayments, query balances, and generate localized WhatsApp payment reminders.
+BolKhata is a hands-free, voice-first credit (*udhaar*) and payment (*jama*) ledger built for small Indian retail shops (kirana stores, tea stalls, vegetable carts, pharmacies). Shopkeepers speak naturally in Hinglish or Indian English to log credit sales, record repayments, query balances, and send localized WhatsApp payment reminders.
 
-## Prerequisites
+## Live Demo
+
+- **Live URL:** [https://bolkhata-s4cx.onrender.com](https://bolkhata-s4cx.onrender.com)
+- **Note on Cold Starts:** This prototype is hosted on Render's free tier, which automatically spins down after 15 minutes of inactivity. If the server has been idle, the initial page load may take **about 50 seconds** to wake up. Kindly wait for the initial response to complete; once active, all voice and ledger interactions run instantaneously.
+- **Browser Tip:** Open the link in **Google Chrome** or **Microsoft Edge** and allow microphone permissions for live voice recognition and speech playback.
+
+## Prerequisites (Local Setup)
 
 - **Docker Desktop** (or Docker Engine + Docker Compose) installed and running locally.
 - **Zero API Keys Required:** BolKhata boots and operates completely out of the box without any secret keys (`OPENAI_API_KEY` or `GEMINI_API_KEY` are optional).
@@ -32,14 +38,15 @@ docker compose down
 
 ## Architecture
 
-- **Frontend (`frontend/`):** Minimalist, data-first HTML/CSS/JS dashboard served via Nginx with browser Web Speech API (`SpeechRecognition` and `speechSynthesis`).
-- **Backend (`backend/`):** FastAPI and SQLite with a deterministic Hinglish numeral and intent parser (`backend/app/parser.py`).
+- **Frontend (`frontend/`):** Minimalist, data-first HTML/CSS/JS dashboard with browser Web Speech API (`SpeechRecognition` and `speechSynthesis`) and one-click `wa.me` WhatsApp reminder links.
+- **Backend (`backend/`):** FastAPI and SQLite with a deterministic Devanagari/Hinglish numeral and intent parser (`backend/app/parser.py`).
 - **Database:** Local SQLite persisted in a Docker volume (`bolkhata_data`), pre-seeded with realistic shop customers and transactions.
 
 ## Project Structure
 
 ```text
 bolkhata/
+├── Dockerfile
 ├── docker-compose.yml
 ├── README.md
 ├── backend/
