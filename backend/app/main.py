@@ -1,6 +1,8 @@
+import os
 from contextlib import asynccontextmanager
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.staticfiles import StaticFiles
 
 from .database import (
     commit_transaction,
@@ -65,3 +67,9 @@ def commit_ledger_entry(payload: CommitTransactionRequest):
 @app.patch("/api/customers/{customer_id}/phone")
 def save_customer_phone(customer_id: int, payload: UpdatePhoneRequest):
     return update_customer_phone(customer_id, payload.phone)
+
+
+# Serve frontend static files when bundled in a single container (e.g., Render)
+STATIC_DIR = os.getenv("STATIC_DIR", "/app/static")
+if os.path.isdir(STATIC_DIR):
+    app.mount("/", StaticFiles(directory=STATIC_DIR, html=True), name="static")
