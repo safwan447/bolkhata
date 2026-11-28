@@ -18,9 +18,9 @@ def normalize_indian_phone(raw_phone: str) -> str:
     digits = re.sub(r"\D", "", raw_phone)
     if len(digits) == 10:
         return f"91{digits}"
-    if len(digits) == 11 and digits.startswith("0"):
-        return f"91{digits[1:]}"
-    return digits
+    if len(digits) == 12 and digits.startswith("91"):
+        return digits
+    raise ValueError("Please enter a valid 10-digit mobile number.")
 
 
 def init_db() -> None:
@@ -60,11 +60,11 @@ def init_db() -> None:
         yesterday = (datetime.now() - timedelta(days=1)).strftime("%Y-%m-%d")
 
         seed_customers = [
-            ("Ramesh", "919876543210", 450, f"{today} 10:15"),
-            ("Suresh", "919876543211", 1200, f"{yesterday} 18:40"),
-            ("Anita", "919876543212", 320, f"{today} 12:05"),
-            ("Imran", "919876543213", 850, f"{yesterday} 16:20"),
-            ("Kavita", "919876543214", 0, f"{today} 09:30"),
+            ("Ramesh", "", 450, f"{today} 10:15"),
+            ("Suresh", "", 1200, f"{yesterday} 18:40"),
+            ("Anita", "", 320, f"{today} 12:05"),
+            ("Imran", "", 850, f"{yesterday} 16:20"),
+            ("Kavita", "", 0, f"{today} 09:30"),
         ]
         cur.executemany(
             "INSERT INTO customers (name, phone, balance_due, last_activity) VALUES (?, ?, ?, ?)",
@@ -213,7 +213,6 @@ def get_dashboard_data() -> dict:
             active_credit += 1
         msg = build_reminder_text(c["name"], bal)
         phone = c["phone"] or ""
-        wa_target = phone if phone else ""
         customers.append(
             {
                 "id": c["id"],
@@ -222,7 +221,7 @@ def get_dashboard_data() -> dict:
                 "balance_due": bal,
                 "last_activity": c["last_activity"],
                 "reminder_message": msg,
-                "whatsapp_url": f"https://wa.me/{wa_target}?text={urllib.parse.quote(msg)}",
+                "whatsapp_url": f"https://wa.me/{phone}?text={urllib.parse.quote(msg)}",
             }
         )
 

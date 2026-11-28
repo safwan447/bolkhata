@@ -30,6 +30,7 @@ const els = {
   reminderModal: document.getElementById("reminder-modal"),
   modalTitle: document.getElementById("modal-title"),
   modalPhone: document.getElementById("modal-phone"),
+  phoneError: document.getElementById("phone-error"),
   btnSavePhone: document.getElementById("btn-save-phone"),
   modalMessage: document.getElementById("modal-message"),
   modalClose: document.getElementById("modal-close"),
@@ -52,7 +53,34 @@ function buildWhatsAppLink(rawPhone, message) {
   const digits = (rawPhone || "").replace(/\D/g, "");
   const normalized = digits.length === 10 ? `91${digits}` : digits;
   const encoded = encodeURIComponent(message);
-  return normalized ? `https://wa.me/${normalized}?text=${encoded}` : `https://wa.me/?text=${encoded}`;
+  return normalized ? `https://wa.me/${normalized}?text=${encoded}` : "#";
+}
+
+function showPhoneError(msg) {
+  els.phoneError.textContent = msg;
+  els.phoneError.classList.remove("hidden");
+  els.modalPhone.style.borderColor = "var(--danger)";
+  els.modalPhone.focus();
+}
+
+function clearPhoneError() {
+  els.phoneError.textContent = "";
+  els.phoneError.classList.add("hidden");
+  els.modalPhone.style.borderColor = "";
+}
+
+function validatePhoneInput() {
+  const digits = els.modalPhone.value.replace(/\D/g, "");
+  if (!digits) {
+    showPhoneError("Please enter the customer's 10-digit mobile number.");
+    return false;
+  }
+  if (digits.length !== 10) {
+    showPhoneError("Mobile number must be exactly 10 digits.");
+    return false;
+  }
+  clearPhoneError();
+  return true;
 }
 
 function speakText(text) {
@@ -119,6 +147,7 @@ function renderCustomers(customers) {
       els.modalPhone.value = rawPhone.startsWith("91") && rawPhone.length === 12 ? rawPhone.slice(2) : rawPhone;
       els.modalMessage.value = decodeURIComponent(btn.dataset.msg);
       els.btnOpenWa.href = buildWhatsAppLink(els.modalPhone.value, els.modalMessage.value);
+      clearPhoneError();
       els.reminderModal.classList.remove("hidden");
     });
   });
@@ -290,30 +319,51 @@ document.addEventListener("keydown", (e) => {
   }
 });
 
-// Live update WhatsApp link as phone or message is edited
+// Enforce digits-only up to 10 characters as the user types
 els.modalPhone.addEventListener("input", () => {
-  els.btnOpenWa.href = buildWhatsAppLink(els.modalPhone.value, els.modalMessage.value);
+  const digitsOnly = els.modalPhone.value.replace(/\D/g, "").slice(0, 10);
+  if (els.modalPhone.value !== digitsOnly) {
+    els.modalPhone.value = digitsOnly;
+  }
+  if (digitsOnly.length === 10) {
+    clearPhoneError();
+  }
+  els.btnOpenWa.href = buildWhatsAppLink(digitsOnly, els.modalMessage.value);
 });
+
 els.modalMessage.addEventListener("input", () => {
   els.btnOpenWa.href = buildWhatsAppLink(els.modalPhone.value, els.modalMessage.value);
 });
 
 els.btnSavePhone.addEventListener("click", async () => {
   if (!state.activeModalCustomerId) return;
-  const raw = els.modalPhone.value.trim();
-  if (raw.replace(/\D/g, "").length < 10) return;
+  if (!validatePhoneInput()) return;
 
+  const digits = els.modalPhone.value.trim();
   els.btnSavePhone.textContent = "Saving...";
   const res = await fetch(`/api/customers/${state.activeModalCustomerId}/phone`, {
     method: "PATCH",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ phone: raw }),
+    body: JSON.stringify({ phone: digits }),
   });
+
+  if (!res.ok) {
+    els.btnSavePhone.textContent = "Save Number";
+    showPhoneError("Please enter a valid 10-digit mobile number.");
+    return;
+  }
+
   const updated = await res.json();
   els.btnOpenWa.href = buildWhatsAppLink(updated.phone, els.modalMessage.value);
   els.btnSavePhone.textContent = "Saved";
   setTimeout(() => (els.btnSavePhone.textContent = "Save Number"), 1200);
   await loadDashboard();
+});
+
+els.btnOpenWa.addEventListener("click", (e) => {
+  if (!validatePhoneInput()) {
+    e.preventDefault();
+  }
 });
 
 els.modalClose.addEventListener("click", () => els.reminderModal.classList.add("hidden"));

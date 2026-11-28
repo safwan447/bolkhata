@@ -163,11 +163,22 @@
         </button>
       </div>
 
-      <label class="field-label" for="modal-phone">Customer WhatsApp Number (10-digit Indian mobile)</label>
+      <label class="field-label" for="modal-phone">
+        Customer WhatsApp Number (10-digit Indian mobile) <span class="text-danger">*</span>
+      </label>
       <div class="manual-bar" style="margin-bottom: 0;">
-        <input id="modal-phone" type="text" placeholder="e.g. 9876543210" maxlength="13" />
+        <input
+          id="modal-phone"
+          type="tel"
+          inputmode="numeric"
+          placeholder="e.g. 9876543210"
+          maxlength="10"
+          required
+          autocomplete="off"
+        />
         <button id="btn-save-phone" class="btn-outline" type="button">Save Number</button>
       </div>
+      <div id="phone-error" class="text-danger hidden" style="font-size: 12px; font-weight: 500;" role="alert"></div>
 
       <label class="field-label" for="modal-message">Message Preview</label>
       <textarea id="modal-message" rows="3"></textarea>
