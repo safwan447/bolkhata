@@ -4,64 +4,72 @@ from typing import Optional
 
 from .schemas import IntentType, ParseResponse
 
+# Devanagari -> Latin phonetic mapping so hi-IN speech output parses seamlessly
+DEVANAGARI_MAP = {
+    "अ": "a", "आ": "aa", "इ": "i", "ई": "ee", "उ": "u", "ऊ": "oo",
+    "ए": "e", "ऐ": "ai", "ओ": "o", "औ": "au", "अं": "an", "ः": "h",
+    "ा": "a", "ि": "i", "ी": "ee", "ु": "u", "ू": "oo",
+    "े": "e", "ै": "ai", "ो": "o", "ौ": "au", "ं": "n", "ँ": "n", "्": "",
+    "क": "k", "ख": "kh", "ग": "g", "घ": "gh", "ङ": "n",
+    "च": "ch", "छ": "chh", "ज": "j", "झ": "jh", "ञ": "n",
+    "ट": "t", "ठ": "th", "ड": "d", "ढ": "dh", "ण": "n",
+    "त": "t", "थ": "th", "द": "d", "ध": "dh", "न": "n",
+    "प": "p", "फ": "ph", "ब": "b", "भ": "bh", "म": "m",
+    "य": "y", "र": "r", "ल": "l", "व": "v",
+    "श": "sh", "ष": "sh", "स": "s", "ह": "h",
+    "क़": "q", "ख़": "kh", "ग़": "g", "ज़": "z", "ड़": "d", "ढ़": "dh", "फ़": "f",
+    "०": "0", "१": "1", "२": "2", "३": "3", "४": "4",
+    "५": "5", "६": "6", "७": "7", "८": "8", "९": "9",
+}
+
+CONSONANTS = set("कखगघङचछजझञटठडढणतथदधनपफबभमयरलवशषसहक़ख़ग़ज़ड़ढ़फ़")
+MATRAS = set("ािीुूेैोौ्")
+
+
+def normalize_indic_to_latin(text: str) -> str:
+    """Transliterate Devanagari script into readable Hinglish tokens while preserving ASCII."""
+    out = []
+    chars = list(text)
+    for i, ch in enumerate(chars):
+        if ch in DEVANAGARI_MAP:
+            out.append(DEVANAGARI_MAP[ch])
+            # Add implicit schwa 'a' after bare consonant if followed by another consonant
+            if ch in CONSONANTS and i + 1 < len(chars):
+                nxt = chars[i + 1]
+                if nxt in CONSONANTS:
+                    out.append("a")
+        else:
+            out.append(ch)
+    return "".join(out)
+
+
 ONES = {
-    "ek": 1,
-    "one": 1,
-    "do": 2,
-    "two": 2,
-    "teen": 3,
-    "three": 3,
-    "char": 4,
-    "chaar": 4,
-    "four": 4,
-    "paanch": 5,
-    "panch": 5,
-    "five": 5,
-    "chhe": 6,
-    "che": 6,
-    "six": 6,
-    "saat": 7,
-    "seven": 7,
-    "aath": 8,
-    "eight": 8,
-    "nau": 9,
-    "nine": 9,
+    "ek": 1, "one": 1,
+    "do": 2, "two": 2,
+    "teen": 3, "tin": 3, "three": 3,
+    "char": 4, "chaar": 4, "four": 4,
+    "paanch": 5, "panch": 5, "five": 5,
+    "chhe": 6, "che": 6, "chhah": 6, "six": 6,
+    "saat": 7, "sat": 7, "seven": 7,
+    "aath": 8, "ath": 8, "eight": 8,
+    "nau": 9, "nine": 9,
 }
 
 TEENS_AND_TENS = {
-    "das": 10,
-    "ten": 10,
-    "gyarah": 11,
-    "barah": 12,
-    "terah": 13,
-    "chaudah": 14,
-    "pandrah": 15,
-    "solah": 16,
-    "satrah": 17,
-    "atharah": 18,
-    "unnis": 19,
-    "bees": 20,
-    "twenty": 20,
-    "pachees": 25,
-    "pachis": 25,
-    "tees": 30,
-    "thirty": 30,
+    "das": 10, "ten": 10,
+    "gyarah": 11, "barah": 12, "terah": 13, "chaudah": 14,
+    "pandrah": 15, "solah": 16, "satrah": 17, "atharah": 18, "unnis": 19,
+    "bees": 20, "bis": 20, "twenty": 20,
+    "pachees": 25, "pachis": 25,
+    "tees": 30, "tis": 30, "thirty": 30,
     "paintees": 35,
-    "chalis": 40,
-    "chaalis": 40,
-    "forty": 40,
-    "pachas": 50,
-    "pachaas": 50,
-    "fifty": 50,
-    "saath": 60,
-    "sixty": 60,
-    "sattar": 70,
-    "seventy": 70,
+    "chalis": 40, "chaalis": 40, "forty": 40,
+    "pachas": 50, "pachaas": 50, "fifty": 50,
+    "saath": 60, "sath": 60, "sixty": 60,
+    "sattar": 70, "seventy": 70,
     "pachattar": 75,
-    "assi": 80,
-    "eighty": 80,
-    "nabbe": 90,
-    "ninety": 90,
+    "assi": 80, "eighty": 80,
+    "nabbe": 90, "ninety": 90,
 }
 
 SPECIAL_FRACTIONS = {
@@ -78,9 +86,9 @@ HONORIFICS = {"bhaiya", "bhai", "anna", "ji", "uncle", "aunty", "sir", "madam", 
 
 STOP_WORDS = {
     "ne", "ka", "ki", "ke", "ko", "se", "mein", "me", "par", "pe",
-    "udhaar", "udhar", "jama", "rupaye", "rupees", "rs", "inr", "kaam",
-    "saman", "saaman", "liya", "liye", "diya", "diye", "de", "kar",
-    "kitna", "kitne", "baaki", "baki", "hisab", "hisaab", "hai", "hain",
+    "udhaar", "udhar", "jama", "rupaye", "rupay", "rupaiye", "rupees", "rs", "inr",
+    "saman", "saaman", "liya", "liye", "diya", "diye", "de", "kar", "kiya",
+    "kitna", "kitne", "baaki", "baki", "hisab", "hisaab", "hai", "hain", "he",
     "batao", "bata", "likho", "likh", "do", "add", "credit", "payment",
     "paid", "took", "balance", "for", "from", "to", "aaj", "abhi",
 }
@@ -88,7 +96,7 @@ STOP_WORDS = {
 CONFIRM_WORDS = {"haan", "han", "ha", "yes", "sahi", "sahi hai", "theek hai", "thik hai", "ok", "okay", "confirm"}
 CANCEL_WORDS = {"nahi", "nahin", "no", "cancel", "galat", "mat", "ruko", "hatao"}
 
-PAYMENT_MARKERS = {"diye", "diya", "jama", "paid", "returned", "wapas", "vaapas", "vasool", "de gaya", "de gayi"}
+PAYMENT_MARKERS = {"diye", "diya", "jama", "paid", "returned", "wapas", "vaapas", "vasool"}
 BALANCE_MARKERS = {"kitna", "kitne", "baaki", "baki", "hisab", "hisaab", "balance", "total", "batao"}
 CREDIT_MARKERS = {"udhaar", "udhar", "liya", "liye", "saman", "saaman", "credit", "took", "khata", "likho"}
 
@@ -97,17 +105,14 @@ def extract_amount(text: str) -> Optional[int]:
     cleaned = re.sub(r"[₹,]", " ", text.lower())
     cleaned = re.sub(r"\s+", " ", cleaned).strip()
 
-    # 1. Explicit digits first (e.g., "250", "1500")
     digit_match = re.search(r"\b(\d{1,6})\b", cleaned)
     if digit_match:
         return int(digit_match.group(1))
 
-    # 2. Special Indian colloquial fractions ("dedh sau", "dhai sau")
     for phrase, val in SPECIAL_FRACTIONS.items():
         if phrase in cleaned:
             return val
 
-    # 3. Spoken Hindi/English compound numerals ("do sau pachas", "paanch sau", "ek hazaar do sau")
     tokens = re.findall(r"[a-z]+", cleaned)
     total = 0
     current = 0
@@ -120,7 +125,7 @@ def extract_amount(text: str) -> Optional[int]:
         elif tok in TEENS_AND_TENS:
             current += TEENS_AND_TENS[tok]
             matched_any = True
-        elif tok in {"sau", "hundred"}:
+        elif tok in {"sau", "so", "hundred"}:
             current = (current if current > 0 else 1) * 100
             matched_any = True
         elif tok in {"hazaar", "hazar", "thousand"}:
@@ -136,7 +141,7 @@ def extract_customer_name(text: str, existing_customers: list[dict]) -> tuple[Op
     cleaned = re.sub(r"[^a-zA-Z\s]", " ", text)
     raw_tokens = [t for t in cleaned.split() if len(t) > 1]
 
-    number_vocab = set(ONES) | set(TEENS_AND_TENS) | {"sau", "hundred", "hazaar", "hazar", "thousand", "dedh", "dhai", "sadhe"}
+    number_vocab = set(ONES) | set(TEENS_AND_TENS) | {"sau", "so", "hundred", "hazaar", "hazar", "thousand", "dedh", "dhai", "sadhe"}
     candidate_tokens = [
         t for t in raw_tokens
         if t.lower() not in STOP_WORDS
@@ -170,15 +175,16 @@ def extract_customer_name(text: str, existing_customers: list[dict]) -> tuple[Op
 
 
 def parse_utterance(transcript: str, existing_customers: list[dict]) -> ParseResponse:
-    text = transcript.strip()
-    lower = re.sub(r"[?.!,]", "", text.lower()).strip()
+    original_text = transcript.strip()
+    latin_text = normalize_indic_to_latin(original_text)
+    lower = re.sub(r"[?.!,।]", "", latin_text.lower()).strip()
 
     if lower in CONFIRM_WORDS:
         return ParseResponse(
             intent="CONFIRM",
             confidence=0.98,
             spoken_reply="Entry confirm kar di gayi hai.",
-            raw_transcript=text,
+            raw_transcript=original_text,
         )
 
     if lower in CANCEL_WORDS:
@@ -186,12 +192,12 @@ def parse_utterance(transcript: str, existing_customers: list[dict]) -> ParseRes
             intent="CANCEL",
             confidence=0.98,
             spoken_reply="Theek hai, entry cancel kar di.",
-            raw_transcript=text,
+            raw_transcript=original_text,
         )
 
     words = set(re.findall(r"[a-z]+", lower))
     amount = extract_amount(lower)
-    customer_name, matched_id, ambiguous_names = extract_customer_name(text, existing_customers)
+    customer_name, matched_id, ambiguous_names = extract_customer_name(latin_text, existing_customers)
 
     intent: IntentType = "UNKNOWN"
     if words & BALANCE_MARKERS:
@@ -210,7 +216,7 @@ def parse_utterance(transcript: str, existing_customers: list[dict]) -> ParseRes
             confidence=0.65,
             spoken_reply=f"Kaunse {customer_name}? {options}?",
             clarification_needed=True,
-            raw_transcript=text,
+            raw_transcript=original_text,
         )
 
     if intent == "CHECK_BALANCE":
@@ -220,7 +226,7 @@ def parse_utterance(transcript: str, existing_customers: list[dict]) -> ParseRes
                 confidence=0.60,
                 spoken_reply="Kis customer ka hisab dekhna hai? Naam boliye.",
                 clarification_needed=True,
-                raw_transcript=text,
+                raw_transcript=original_text,
             )
         matched = next((c for c in existing_customers if c["name"].lower() == customer_name.lower()), None)
         if not matched:
@@ -229,7 +235,7 @@ def parse_utterance(transcript: str, existing_customers: list[dict]) -> ParseRes
                 customer_name=customer_name,
                 confidence=0.80,
                 spoken_reply=f"{customer_name} ke naam se koi udhaar darj nahi hai.",
-                raw_transcript=text,
+                raw_transcript=original_text,
             )
         bal = matched["balance_due"]
         reply = (
@@ -244,7 +250,7 @@ def parse_utterance(transcript: str, existing_customers: list[dict]) -> ParseRes
             amount=bal,
             confidence=0.95,
             spoken_reply=reply,
-            raw_transcript=text,
+            raw_transcript=original_text,
         )
 
     if intent in {"ADD_CREDIT", "ADD_PAYMENT"}:
@@ -252,9 +258,9 @@ def parse_utterance(transcript: str, existing_customers: list[dict]) -> ParseRes
             return ParseResponse(
                 intent=intent,
                 confidence=0.45,
-                spoken_reply="Awaz spasht nahi thi. Customer ka naam aur amount phir se boliye.",
+                spoken_reply="Awaz spasht nahi thi. Naam aur amount phir se boliye.",
                 clarification_needed=True,
-                raw_transcript=text,
+                raw_transcript=original_text,
             )
         if not customer_name:
             return ParseResponse(
@@ -263,7 +269,7 @@ def parse_utterance(transcript: str, existing_customers: list[dict]) -> ParseRes
                 confidence=0.65,
                 spoken_reply=f"{amount} rupaye kiske khate mein likhun? Naam boliye.",
                 clarification_needed=True,
-                raw_transcript=text,
+                raw_transcript=original_text,
             )
         if not amount:
             return ParseResponse(
@@ -273,7 +279,7 @@ def parse_utterance(transcript: str, existing_customers: list[dict]) -> ParseRes
                 confidence=0.65,
                 spoken_reply=f"{customer_name} ke liye kitne rupaye likhun?",
                 clarification_needed=True,
-                raw_transcript=text,
+                raw_transcript=original_text,
             )
 
         label = "udhaar" if intent == "ADD_CREDIT" else "jama"
@@ -285,13 +291,13 @@ def parse_utterance(transcript: str, existing_customers: list[dict]) -> ParseRes
             confidence=0.93,
             spoken_reply=f"{customer_name}, {amount} rupaye {label}. Sahi hai?",
             requires_confirmation=True,
-            raw_transcript=text,
+            raw_transcript=original_text,
         )
 
     return ParseResponse(
         intent="UNKNOWN",
         confidence=0.40,
-        spoken_reply="Samajh nahi aaya. Jaise bolein: Ramesh ne do sau pachas ka saman liya.",
+        spoken_reply="Samajh nahi aaya. Jaise bolein: Ramesh ne 250 ka saman liya.",
         clarification_needed=True,
-        raw_transcript=text,
+        raw_transcript=original_text,
     )

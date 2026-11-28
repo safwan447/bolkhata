@@ -1,4 +1,4 @@
-# BolKhata — Voice-First Udhaar Ledger for Indian Merchants
+# BolKhata - Voice-First Udhaar Ledger for Indian Merchants
 
 BolKhata is a hands-free, voice-first credit (*udhaar*) and payment (*jama*) ledger built for small Indian retail shops (kirana stores, tea stalls, vegetable carts, pharmacies). Shopkeepers speak naturally in Hinglish or Indian English to log credit sales, record repayments, query balances, and generate localized WhatsApp payment reminders.
 

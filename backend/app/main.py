@@ -2,9 +2,21 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-from .database import commit_transaction, fetch_customers_raw, get_dashboard_data, init_db
+from .database import (
+    commit_transaction,
+    fetch_customers_raw,
+    get_dashboard_data,
+    init_db,
+    update_customer_phone,
+)
 from .parser import parse_utterance
-from .schemas import CommitTransactionRequest, DashboardResponse, ParseRequest, ParseResponse
+from .schemas import (
+    CommitTransactionRequest,
+    DashboardResponse,
+    ParseRequest,
+    ParseResponse,
+    UpdatePhoneRequest,
+)
 
 
 @asynccontextmanager
@@ -48,3 +60,8 @@ def commit_ledger_entry(payload: CommitTransactionRequest):
         note=payload.note,
     )
     return {"status": "saved", "transaction": result}
+
+
+@app.patch("/api/customers/{customer_id}/phone")
+def save_customer_phone(customer_id: int, payload: UpdatePhoneRequest):
+    return update_customer_phone(customer_id, payload.phone)

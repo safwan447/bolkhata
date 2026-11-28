@@ -1,4 +1,5 @@
 import os
+import re
 import sqlite3
 import urllib.parse
 from datetime import datetime, timedelta
@@ -11,6 +12,15 @@ def get_connection() -> sqlite3.Connection:
     conn = sqlite3.connect(DB_PATH, check_same_thread=False)
     conn.row_factory = sqlite3.Row
     return conn
+
+
+def normalize_indian_phone(raw_phone: str) -> str:
+    digits = re.sub(r"\D", "", raw_phone)
+    if len(digits) == 10:
+        return f"91{digits}"
+    if len(digits) == 11 and digits.startswith("0"):
+        return f"91{digits[1:]}"
+    return digits
 
 
 def init_db() -> None:
@@ -87,6 +97,23 @@ def fetch_customers_raw() -> list[dict]:
     return [dict(r) for r in rows]
 
 
+def update_customer_phone(customer_id: int, raw_phone: str) -> dict:
+    clean_phone = normalize_indian_phone(raw_phone)
+    conn = get_connection()
+    cur = conn.cursor()
+    cur.execute("UPDATE customers SET phone = ? WHERE id = ?", (clean_phone, customer_id))
+    conn.commit()
+    row = cur.execute("SELECT * FROM customers WHERE id = ?", (customer_id,)).fetchone()
+    conn.close()
+    msg = build_reminder_text(row["name"], row["balance_due"])
+    return {
+        "id": row["id"],
+        "name": row["name"],
+        "phone": row["phone"],
+        "whatsapp_url": f"https://wa.me/{row['phone']}?text={urllib.parse.quote(msg)}",
+    }
+
+
 def commit_transaction(customer_name: str, tx_type: str, amount: int, note: str) -> dict:
     conn = get_connection()
     cur = conn.cursor()
@@ -97,7 +124,7 @@ def commit_transaction(customer_name: str, tx_type: str, amount: int, note: str)
     if row is None:
         cur.execute(
             "INSERT INTO customers (name, phone, balance_due, last_activity) VALUES (?, ?, ?, ?)",
-            (clean_name, "919800000000", 0, now_str),
+            (clean_name, "", 0, now_str),
         )
         customer_id = cur.lastrowid
         current_balance = 0
@@ -185,15 +212,17 @@ def get_dashboard_data() -> dict:
         if bal > 0:
             active_credit += 1
         msg = build_reminder_text(c["name"], bal)
+        phone = c["phone"] or ""
+        wa_target = phone if phone else ""
         customers.append(
             {
                 "id": c["id"],
                 "name": c["name"],
-                "phone": c["phone"],
+                "phone": phone,
                 "balance_due": bal,
                 "last_activity": c["last_activity"],
                 "reminder_message": msg,
-                "whatsapp_url": f"https://wa.me/{c['phone']}?text={urllib.parse.quote(msg)}",
+                "whatsapp_url": f"https://wa.me/{wa_target}?text={urllib.parse.quote(msg)}",
             }
         )
 

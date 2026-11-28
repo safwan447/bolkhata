@@ -1,6 +1,7 @@
 const state = {
   pendingTransaction: null,
   highlightedCustomer: null,
+  activeModalCustomerId: null,
   isListening: false,
   recognition: null,
 };
@@ -28,6 +29,8 @@ const els = {
   txList: document.getElementById("tx-list"),
   reminderModal: document.getElementById("reminder-modal"),
   modalTitle: document.getElementById("modal-title"),
+  modalPhone: document.getElementById("modal-phone"),
+  btnSavePhone: document.getElementById("btn-save-phone"),
   modalMessage: document.getElementById("modal-message"),
   modalClose: document.getElementById("modal-close"),
   btnCopyMsg: document.getElementById("btn-copy-msg"),
@@ -38,11 +41,25 @@ function formatINR(amount) {
   return "₹" + Number(amount || 0).toLocaleString("en-IN");
 }
 
+function formatDisplayPhone(phone) {
+  if (!phone) return "Add number";
+  return phone.startsWith("91") && phone.length === 12
+    ? `+91 ${phone.slice(2)}`
+    : phone;
+}
+
+function buildWhatsAppLink(rawPhone, message) {
+  const digits = (rawPhone || "").replace(/\D/g, "");
+  const normalized = digits.length === 10 ? `91${digits}` : digits;
+  const encoded = encodeURIComponent(message);
+  return normalized ? `https://wa.me/${normalized}?text=${encoded}` : `https://wa.me/?text=${encoded}`;
+}
+
 function speakText(text) {
   if (!("speechSynthesis" in window)) return;
   window.speechSynthesis.cancel();
   const utterance = new SpeechSynthesisUtterance(text);
-  utterance.lang = els.langSelect.value || "hi-IN";
+  utterance.lang = els.langSelect.value || "en-IN";
   utterance.rate = 1.02;
   window.speechSynthesis.speak(utterance);
 }
@@ -74,25 +91,34 @@ function renderCustomers(customers) {
     }
 
     const balClass = c.balance_due > 0 ? "text-danger" : "text-success";
-    const reminderBtn =
-      c.balance_due > 0
-        ? `<button type="button" class="btn-outline" data-name="${c.name}" data-msg="${encodeURIComponent(c.reminder_message)}" data-wa="${c.whatsapp_url}">Remind</button>`
-        : `<span class="muted">Paid</span>`;
+    const actionLabel = c.balance_due > 0 ? "Remind" : "Edit";
 
     tr.innerHTML = `
       <td><strong>${c.name}</strong></td>
-      <td class="muted">${c.last_activity.split(" ")[1] || c.last_activity}</td>
+      <td class="muted">${formatDisplayPhone(c.phone)}</td>
       <td class="num ${balClass}">${formatINR(c.balance_due)}</td>
-      <td class="right">${reminderBtn}</td>
+      <td class="right">
+        <button
+          type="button"
+          class="btn-outline"
+          data-id="${c.id}"
+          data-name="${c.name}"
+          data-phone="${c.phone}"
+          data-msg="${encodeURIComponent(c.reminder_message)}"
+        >${actionLabel}</button>
+      </td>
     `;
     els.customerTbody.appendChild(tr);
   });
 
-  els.customerTbody.querySelectorAll("button[data-name]").forEach((btn) => {
+  els.customerTbody.querySelectorAll("button[data-id]").forEach((btn) => {
     btn.addEventListener("click", () => {
-      els.modalTitle.textContent = `Remind ${btn.dataset.name}`;
+      state.activeModalCustomerId = Number(btn.dataset.id);
+      els.modalTitle.textContent = `WhatsApp - ${btn.dataset.name}`;
+      const rawPhone = btn.dataset.phone || "";
+      els.modalPhone.value = rawPhone.startsWith("91") && rawPhone.length === 12 ? rawPhone.slice(2) : rawPhone;
       els.modalMessage.value = decodeURIComponent(btn.dataset.msg);
-      els.btnOpenWa.href = btn.dataset.wa;
+      els.btnOpenWa.href = buildWhatsAppLink(els.modalPhone.value, els.modalMessage.value);
       els.reminderModal.classList.remove("hidden");
     });
   });
@@ -235,7 +261,7 @@ function toggleListening() {
   if (state.isListening) {
     state.recognition.stop();
   } else {
-    state.recognition.lang = els.langSelect.value || "hi-IN";
+    state.recognition.lang = els.langSelect.value || "en-IN";
     state.recognition.start();
   }
 }
@@ -262,6 +288,32 @@ document.addEventListener("keydown", (e) => {
     e.preventDefault();
     toggleListening();
   }
+});
+
+// Live update WhatsApp link as phone or message is edited
+els.modalPhone.addEventListener("input", () => {
+  els.btnOpenWa.href = buildWhatsAppLink(els.modalPhone.value, els.modalMessage.value);
+});
+els.modalMessage.addEventListener("input", () => {
+  els.btnOpenWa.href = buildWhatsAppLink(els.modalPhone.value, els.modalMessage.value);
+});
+
+els.btnSavePhone.addEventListener("click", async () => {
+  if (!state.activeModalCustomerId) return;
+  const raw = els.modalPhone.value.trim();
+  if (raw.replace(/\D/g, "").length < 10) return;
+
+  els.btnSavePhone.textContent = "Saving...";
+  const res = await fetch(`/api/customers/${state.activeModalCustomerId}/phone`, {
+    method: "PATCH",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ phone: raw }),
+  });
+  const updated = await res.json();
+  els.btnOpenWa.href = buildWhatsAppLink(updated.phone, els.modalMessage.value);
+  els.btnSavePhone.textContent = "Saved";
+  setTimeout(() => (els.btnSavePhone.textContent = "Save Number"), 1200);
+  await loadDashboard();
 });
 
 els.modalClose.addEventListener("click", () => els.reminderModal.classList.add("hidden"));

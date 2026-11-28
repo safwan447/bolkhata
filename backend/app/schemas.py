@@ -14,7 +14,7 @@ IntentType = Literal[
 
 class ParseRequest(BaseModel):
     transcript: str = Field(..., min_length=1, max_length=500)
-    language: str = Field(default="hi-IN")
+    language: str = Field(default="en-IN")
 
 
 class ParseResponse(BaseModel):
@@ -34,6 +34,10 @@ class CommitTransactionRequest(BaseModel):
     tx_type: Literal["CREDIT", "PAYMENT"]
     amount: int = Field(..., gt=0, le=1000000)
     note: str = Field(default="Voice entry")
+
+
+class UpdatePhoneRequest(BaseModel):
+    phone: str = Field(..., min_length=10, max_length=15)
 
 
 class TransactionRecord(BaseModel):

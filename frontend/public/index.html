@@ -24,8 +24,8 @@
       <div class="topbar-controls">
         <span id="engine-badge" class="status-pill">Zero-Key Engine</span>
         <select id="lang-select" aria-label="Voice Language">
-          <option value="hi-IN">Hinglish (hi-IN)</option>
-          <option value="en-IN">English (en-IN)</option>
+          <option value="en-IN">Hinglish (en-IN)</option>
+          <option value="hi-IN">Hindi (hi-IN)</option>
           <option value="kn-IN">Kannada (kn-IN)</option>
           <option value="ta-IN">Tamil (ta-IN)</option>
         </select>
@@ -72,7 +72,7 @@
       <div class="transcript-box">
         <div class="transcript-row">
           <span class="field-tag">Heard</span>
-          <span id="transcript-text" class="transcript-value">—</span>
+          <span id="transcript-text" class="transcript-value">-</span>
         </div>
         <div class="transcript-row">
           <span class="field-tag">Reply</span>
@@ -106,7 +106,7 @@
         <input
           id="manual-input"
           type="text"
-          placeholder="Type command (e.g. Ramesh ne 250 ka saman liya)..."
+          placeholder="Type command (e.g. Sonu ne 250 ka saman liya)..."
           autocomplete="off"
         />
         <button type="submit" class="btn-primary">Run</button>
@@ -131,7 +131,7 @@
             <thead>
               <tr>
                 <th>Customer</th>
-                <th>Updated</th>
+                <th>Phone</th>
                 <th class="num">Due</th>
                 <th class="right">Action</th>
               </tr>
@@ -150,7 +150,7 @@
     </section>
   </main>
 
-  <!-- Reminder Modal -->
+  <!-- WhatsApp Reminder & Phone Modal -->
   <div id="reminder-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
     <div class="modal-card">
       <div class="modal-header">
@@ -162,10 +162,19 @@
           </svg>
         </button>
       </div>
-      <textarea id="modal-message" rows="3" readonly></textarea>
+
+      <label class="field-label" for="modal-phone">Customer WhatsApp Number (10-digit Indian mobile)</label>
+      <div class="manual-bar" style="margin-bottom: 0;">
+        <input id="modal-phone" type="text" placeholder="e.g. 9876543210" maxlength="13" />
+        <button id="btn-save-phone" class="btn-outline" type="button">Save Number</button>
+      </div>
+
+      <label class="field-label" for="modal-message">Message Preview</label>
+      <textarea id="modal-message" rows="3"></textarea>
+
       <div class="modal-footer">
         <button id="btn-copy-msg" class="btn-outline" type="button">Copy</button>
-        <a id="btn-open-wa" class="btn-primary" href="#" target="_blank" rel="noopener">WhatsApp</a>
+        <a id="btn-open-wa" class="btn-primary" href="#" target="_blank" rel="noopener">Open WhatsApp</a>
       </div>
     </div>
   </div>
